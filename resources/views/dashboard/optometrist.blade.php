@@ -8,7 +8,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-blue-500/30 text-teal-300 text-xs font-semibold uppercase tracking-wider">Clinical Station</span>
-                <span class="text-xs text-blue-200">Mumbai Flagship Eye Clinic</span>
+                <span class="text-xs text-blue-200">{{ $user->branch->name ?? (\App\Support\CountryProfile::city() . ' Flagship Eye Clinic') }}</span>
             </div>
             <h2 class="text-xl font-black mt-1">Welcome, {{ $user->name }}</h2>
             <p class="text-xs text-blue-100 mt-0.5">Subjective & objective refraction bench, slit-lamp exams, and 3D progressive fitting heights.</p>

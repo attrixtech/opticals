@@ -85,7 +85,7 @@ class OrderController extends Controller
             'payment_status' => $newBalance <= 0 ? 'paid' : 'partially_paid',
         ]);
 
-        return redirect()->back()->with('success', 'Payment of ₹' . number_format($payAmount, 2) . ' collected successfully!');
+        return redirect()->back()->with('success', 'Payment of ' . \App\Support\CountryProfile::formatMoney($payAmount) . ' collected successfully!');
     }
 
     public function markDelivered($id)

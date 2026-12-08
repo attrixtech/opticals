@@ -83,22 +83,22 @@
                         </div>
 
                         <div>
-                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Cost Price (₹) *</label>
+                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Cost Price ({{ \App\Support\CountryProfile::currencySymbol() }}) *</label>
                             <input type="number" step="0.01" name="purchase_price" required placeholder="0.00" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                         </div>
 
                         <div>
-                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">MRP (₹) *</label>
+                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">MRP ({{ \App\Support\CountryProfile::currencySymbol() }}) *</label>
                             <input type="number" step="0.01" name="mrp" required placeholder="0.00" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                         </div>
 
                         <div>
-                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Selling Price (₹) *</label>
+                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Selling Price ({{ \App\Support\CountryProfile::currencySymbol() }}) *</label>
                             <input type="number" step="0.01" name="selling_price" required placeholder="0.00" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold">
                         </div>
 
                         <div>
-                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">GST Tax Rate (%) *</label>
+                            <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">{{ \App\Support\CountryProfile::taxLabel() }} Tax Rate (%) *</label>
                             <select name="tax_rate" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold">
                                 <option value="12.00">12% (Standard Optical)</option>
                                 <option value="18.00">18% (Sunglasses / Solution)</option>
@@ -151,8 +151,8 @@
 
                 <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <div>
-                        <div class="text-[11px] text-slate-400 line-through">MRP: ₹{{ number_format($p->mrp, 2) }}</div>
-                        <div class="text-base font-extrabold text-slate-900">₹{{ number_format($p->selling_price, 2) }}</div>
+                        <div class="text-[11px] text-slate-400 line-through">MRP: {{ \App\Support\CountryProfile::formatMoney($p->mrp) }}</div>
+                        <div class="text-base font-extrabold text-slate-900">{{ \App\Support\CountryProfile::formatMoney($p->selling_price) }}</div>
                     </div>
                     <div class="text-right">
                         <span class="text-[10px] text-slate-400 block uppercase font-bold">Stock</span>

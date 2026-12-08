@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign In | thrumble.opticals</title>
+    <title>Sign In | {{ config('branding.name') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,8 +34,14 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                     </svg>
                 </div>
-                <h1 class="text-2xl font-extrabold text-white tracking-tight">thrumble.opticals</h1>
-                <p class="text-xs uppercase tracking-widest text-teal-400 font-bold mt-1">Optical Store Management ERP</p>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">
+                    @if(config('branding.prefix') || config('branding.suffix'))
+                        {{ config('branding.prefix') }}<span class="text-teal-400">{{ config('branding.suffix') }}</span>
+                    @else
+                        {{ config('branding.name') }}
+                    @endif
+                </h1>
+                <p class="text-xs uppercase tracking-widest text-teal-400 font-bold mt-1">{{ config('branding.tagline') }}</p>
             </div>
 
             <!-- Login Card -->
@@ -70,7 +76,7 @@
                             required
                             autofocus
                             autocomplete="email"
-                            placeholder="admin@thrumble.opticals"
+                            placeholder="{{ \App\Support\CountryProfile::demoEmail('admin') }}"
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
                         >
                     </div>
@@ -105,42 +111,49 @@
                 </form>
 
                 <!-- Quick-Fill Role Links -->
+                @php
+                    $demoAdmin = \App\Support\CountryProfile::demoEmail('admin');
+                    $demoManager = \App\Support\CountryProfile::demoEmail('manager');
+                    $demoOptom = \App\Support\CountryProfile::demoEmail('optom');
+                    $demoLab = \App\Support\CountryProfile::demoEmail('lab');
+                    $demoCashier = \App\Support\CountryProfile::demoEmail('cashier');
+                @endphp
                 <div class="mt-6 pt-5 border-t border-slate-100">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Quick Fill Credentials</p>
                     <div class="grid grid-cols-1 gap-2">
                         <a href="#"
-                           onclick="fillCredentials('admin@thrumble.opticals', 'Password@123'); return false;"
+                           onclick="fillCredentials('{{ $demoAdmin }}', 'Password@123'); return false;"
                            class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-xs transition group">
                             <span class="font-bold text-slate-800 group-hover:text-blue-700">👑 Super Admin</span>
-                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-blue-600">admin@thrumble.opticals</span>
+                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-blue-600">{{ $demoAdmin }}</span>
                         </a>
 
                         <a href="#"
-                           onclick="fillCredentials('manager@thrumble.opticals', 'Password@123'); return false;"
+                           onclick="fillCredentials('{{ $demoManager }}', 'Password@123'); return false;"
                            class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs transition group">
                             <span class="font-bold text-slate-800 group-hover:text-indigo-700">🏬 Store Manager</span>
-                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-indigo-600">manager@thrumble.opticals</span>
+                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-indigo-600">{{ $demoManager }}</span>
                         </a>
 
                         <a href="#"
-                           onclick="fillCredentials('optom@thrumble.opticals', 'Password@123'); return false;"
+                           onclick="fillCredentials('{{ $demoOptom }}', 'Password@123'); return false;"
                            class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs transition group">
                             <span class="font-bold text-slate-800 group-hover:text-sky-700">🩺 Optometrist</span>
-                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-sky-600">optom@thrumble.opticals</span>
+                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-sky-600">{{ $demoOptom }}</span>
                         </a>
 
                         <a href="#"
-                           onclick="fillCredentials('lab@thrumble.opticals', 'Password@123'); return false;"
+                           onclick="fillCredentials('{{ $demoLab }}', 'Password@123'); return false;"
                            class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-xs transition group">
                             <span class="font-bold text-slate-800 group-hover:text-amber-700">🔬 Lab Technician</span>
-                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-amber-600">lab@thrumble.opticals</span>
+                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-amber-600">{{ $demoLab }}</span>
                         </a>
 
                         <a href="#"
-                           onclick="fillCredentials('cashier@thrumble.opticals', 'Password@123'); return false;"
+                           onclick="fillCredentials('{{ $demoCashier }}', 'Password@123'); return false;"
                            class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs transition group">
                             <span class="font-bold text-slate-800 group-hover:text-teal-700">💳 POS Cashier</span>
-                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-teal-600">cashier@thrumble.opticals</span>
+                            <span class="font-mono text-[11px] text-slate-500 group-hover:text-teal-600">{{ $demoCashier }}</span>
                         </a>
                     </div>
                 </div>
@@ -149,13 +162,35 @@
     </main>
 
     <!-- Footer Credits -->
+    @php
+        $footerCopyright = config('branding.footer.copyright') ?: ('© ' . date('Y') . ' ' . config('branding.name'));
+        $showFooterCredits = config('branding.footer.show_credits');
+        $footerCreditText = config('branding.footer.credit_text');
+        $footerCreditUrl = config('branding.footer.credit_url');
+        $footerSecondaryText = config('branding.footer.secondary_credit_text');
+        $footerSecondaryUrl = config('branding.footer.secondary_credit_url');
+    @endphp
     <footer class="px-6 py-4 text-center text-xs text-slate-400">
         <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <span class="font-semibold text-slate-300">&copy; {{ date('Y') }} thrumble.opticals</span>
-            <span class="text-slate-600">|</span>
-            <span>Developed by <a href="https://www.attrixtech.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-400 hover:text-blue-300 hover:underline">Attrix Technologies</a></span>
-            <span class="text-slate-600">|</span>
-            <span>Marketing by <a href="https://www.infusionn.in" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-400 hover:text-teal-300 hover:underline">Infusionn Pvt. Ltd.</a></span>
+            <span class="font-semibold text-slate-300">{{ $footerCopyright }}</span>
+            @if($showFooterCredits && ($footerCreditText || $footerSecondaryText))
+                @if($footerCreditText)
+                    <span class="text-slate-600">|</span>
+                    @if($footerCreditUrl)
+                        <a href="{{ $footerCreditUrl }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-400 hover:text-blue-300 hover:underline">{{ $footerCreditText }}</a>
+                    @else
+                        <span class="font-semibold text-slate-300">{{ $footerCreditText }}</span>
+                    @endif
+                @endif
+                @if($footerSecondaryText)
+                    <span class="text-slate-600">|</span>
+                    @if($footerSecondaryUrl)
+                        <a href="{{ $footerSecondaryUrl }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-400 hover:text-teal-300 hover:underline">{{ $footerSecondaryText }}</a>
+                    @else
+                        <span class="font-semibold text-slate-300">{{ $footerSecondaryText }}</span>
+                    @endif
+                @endif
+            @endif
         </div>
     </footer>
 

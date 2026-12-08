@@ -1,6 +1,11 @@
 @extends('layouts.app', ['title' => 'Optical Point of Sale', 'header' => 'Optical Point of Sale (POS)'])
 
 @section('content')
+@php
+    $currency = \App\Support\CountryProfile::currencySymbol();
+    $taxLabel = \App\Support\CountryProfile::taxLabel();
+    $isIndia = \App\Support\CountryProfile::code() === 'IN';
+@endphp
 <div x-data="opticalPos()" x-init="init()" class="h-full flex flex-col lg:flex-row gap-6">
 
     <!-- Left Column: Product Catalog & Quick Scanner -->
@@ -93,8 +98,8 @@
 
                         <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                             <div>
-                                <span class="text-xs text-slate-400 line-through mr-1" x-text="'₹' + Number(p.mrp).toFixed(2)"></span>
-                                <span class="font-extrabold text-slate-900 text-base" x-text="'₹' + Number(p.selling_price).toFixed(2)"></span>
+                                <span class="text-xs text-slate-400 line-through mr-1" x-text="currency + Number(p.mrp).toFixed(2)"></span>
+                                <span class="font-extrabold text-slate-900 text-base" x-text="currency + Number(p.selling_price).toFixed(2)"></span>
                             </div>
                             <button type="button" class="w-8 h-8 rounded-lg bg-teal-50 group-hover:bg-teal-600 text-teal-600 group-hover:text-white flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
@@ -163,7 +168,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex-1">
                                 <h5 class="font-bold text-xs text-slate-900" x-text="item.item_name"></h5>
-                                <div class="text-[10px] text-slate-500 font-mono mt-0.5">HSN: <span x-text="item.hsn_code"></span> • GST: <span x-text="item.tax_rate + '%'"></span></div>
+                                <div class="text-[10px] text-slate-500 font-mono mt-0.5">Code: <span x-text="item.hsn_code"></span> • {{ $taxLabel }}: <span x-text="item.tax_rate + '%'"></span></div>
                             </div>
                             <button type="button" @click="removeItem(index)" class="text-slate-400 hover:text-rose-500 transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -177,7 +182,7 @@
                                 <input type="number" min="1" x-model.number="item.quantity" class="w-14 p-1 bg-white border border-slate-200 rounded text-center text-xs font-bold">
                             </div>
 
-                            <div class="text-right font-extrabold text-sm text-slate-900" x-text="'₹' + (item.unit_price * item.quantity).toFixed(2)"></div>
+                            <div class="text-right font-extrabold text-sm text-slate-900" x-text="currency + (item.unit_price * item.quantity).toFixed(2)"></div>
                         </div>
 
                         <!-- Hidden form inputs for submission -->
@@ -194,23 +199,30 @@
                 </template>
             </div>
 
-            <!-- GST & Order Financial Summary -->
+            <!-- Tax & Order Financial Summary -->
             <div class="pt-4 border-t border-slate-100 space-y-2 text-xs">
                 <div class="flex justify-between text-slate-500">
                     <span>Taxable Subtotal</span>
-                    <span class="font-semibold text-slate-800" x-text="'₹' + subtotal.toFixed(2)"></span>
+                    <span class="font-semibold text-slate-800" x-text="currency + subtotal.toFixed(2)"></span>
                 </div>
-                <div class="flex justify-between text-slate-500">
-                    <span>Output CGST (6%)</span>
-                    <span class="font-semibold text-slate-800" x-text="'₹' + cgst.toFixed(2)"></span>
-                </div>
-                <div class="flex justify-between text-slate-500">
-                    <span>Output SGST (6%)</span>
-                    <span class="font-semibold text-slate-800" x-text="'₹' + sgst.toFixed(2)"></span>
-                </div>
+                @if($isIndia)
+                    <div class="flex justify-between text-slate-500">
+                        <span>Output CGST</span>
+                        <span class="font-semibold text-slate-800" x-text="currency + cgst.toFixed(2)"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-500">
+                        <span>Output SGST</span>
+                        <span class="font-semibold text-slate-800" x-text="currency + sgst.toFixed(2)"></span>
+                    </div>
+                @else
+                    <div class="flex justify-between text-slate-500">
+                        <span>{{ $taxLabel }}</span>
+                        <span class="font-semibold text-slate-800" x-text="currency + (cgst + sgst).toFixed(2)"></span>
+                    </div>
+                @endif
                 <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
-                    <span>Grand Total (Incl. GST)</span>
-                    <span class="text-teal-600" x-text="'₹' + grandTotal.toFixed(2)"></span>
+                    <span>Grand Total (Incl. {{ $taxLabel }})</span>
+                    <span class="text-teal-600" x-text="currency + grandTotal.toFixed(2)"></span>
                 </div>
             </div>
 
@@ -231,17 +243,17 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Payment Mode</label>
                         <select name="payment_mode" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800">
-                            <option value="upi">UPI / QR Code</option>
+                            <option value="upi">Instant Transfer / QR</option>
                             <option value="cash">Cash</option>
                             <option value="card">Card (POS)</option>
-                            <option value="bank_transfer">Net Banking</option>
+                            <option value="bank_transfer">Bank Transfer</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="flex justify-between text-xs font-bold pt-1">
                     <span class="text-slate-500">Balance on Fitting/Delivery:</span>
-                    <span :class="balanceAmount > 0 ? 'text-rose-600' : 'text-emerald-600'" x-text="'₹' + balanceAmount.toFixed(2)"></span>
+                    <span :class="balanceAmount > 0 ? 'text-rose-600' : 'text-emerald-600'" x-text="currency + balanceAmount.toFixed(2)"></span>
                 </div>
             </div>
 
@@ -266,6 +278,7 @@
 <script>
 function opticalPos() {
     return {
+        currency: @json($currency),
         products: @json($products),
         searchQuery: '',
         activeCategory: 'all',

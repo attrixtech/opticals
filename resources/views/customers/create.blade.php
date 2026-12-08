@@ -17,17 +17,17 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Full Name *</label>
-                <input type="text" name="name" required placeholder="e.g. Ramesh Patel" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <input type="text" name="name" required placeholder="e.g. {{ \App\Support\CountryProfile::samplePerson(0) }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Mobile Phone Number *</label>
-                <input type="text" name="phone" required placeholder="e.g. +91 98200 12345" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <input type="text" name="phone" required placeholder="e.g. {{ \App\Support\CountryProfile::samplePhone(0) }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Email Address</label>
-                <input type="email" name="email" placeholder="e.g. ramesh@example.com" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <input type="email" name="email" placeholder="e.g. customer@{{ \App\Support\CountryProfile::brandDomain() }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div>
@@ -46,25 +46,25 @@
             </div>
 
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Customer GSTIN (For B2B Billing)</label>
-                <input type="text" name="gstin" placeholder="e.g. 27AAAAA0000A1Z5" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Customer {{ \App\Support\CountryProfile::taxIdLabel() }} (For B2B Billing)</label>
+                <input type="text" name="gstin" placeholder="e.g. {{ \App\Support\CountryProfile::sampleTaxId(0) }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">City</label>
-                <input type="text" name="city" value="Mumbai" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <input type="text" name="city" value="{{ \App\Support\CountryProfile::city() }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">State</label>
-                <input type="text" name="state" value="Maharashtra" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <input type="text" name="state" value="{{ \App\Support\CountryProfile::state() }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">State Code (GST)</label>
-                <input type="text" name="state_code" value="27" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Region / State Code ({{ \App\Support\CountryProfile::taxLabel() }})</label>
+                <input type="text" name="state_code" value="{{ \App\Support\CountryProfile::code() === 'IN' ? '27' : \App\Support\CountryProfile::code() }}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
             </div>
 
             <div class="md:col-span-3">

@@ -31,6 +31,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\Warranty;
+use App\Support\CountryProfile;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -38,58 +39,72 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $seedCountry = CountryProfile::seedCode();
+        $brandName = config('branding.name', 'Optical Store Suite');
+        $hqLoc = CountryProfile::sampleLocation(0, $seedCountry);
+        $branch2Loc = CountryProfile::sampleLocation(1, $seedCountry);
+        $sup1Loc = CountryProfile::sampleLocation(2, $seedCountry);
+        $sup2Loc = CountryProfile::sampleLocation(3, $seedCountry);
+        $cust1Loc = CountryProfile::sampleLocation(4, $seedCountry);
+        $cust2Loc = CountryProfile::sampleLocation(5, $seedCountry);
+        $taxLabel = CountryProfile::taxLabel($seedCountry);
+        $defaultTaxRate = CountryProfile::taxRate($seedCountry);
+        $hqCode = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $hqLoc['city'] ?: 'HQ'), 0, 3)) . '-01';
+        $b2Code = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $branch2Loc['city'] ?: 'BR'), 0, 3)) . '-01';
+        $money = static fn (float $inr): float => CountryProfile::scaledAmount($inr, $seedCountry);
+
         // 1. Company Profile
         $company = Company::create([
-            'name' => 'thrumble.opticals',
-            'code' => 'TO-HQ',
-            'email' => 'contact@thrumble.opticals',
-            'phone' => '+91 98200 12345',
-            'gstin' => '27AAACV1234F1Z5',
-            'pan' => 'AAACV1234F',
-            'currency' => 'INR',
-            'currency_symbol' => '₹',
-            'address' => 'Shop 12-14, Ground Floor, Phoenix Millennium Mall, Senapati Bapat Marg, Lower Parel',
-            'city' => 'Mumbai',
-            'state' => 'Maharashtra',
-            'state_code' => '27',
-            'pincode' => '400013',
-            'bank_name' => 'HDFC Bank',
+            'name' => $brandName,
+            'code' => 'OPT-HQ',
+            'email' => CountryProfile::brandEmail('info'),
+            'phone' => CountryProfile::phone($seedCountry),
+            'gstin' => CountryProfile::taxId($seedCountry),
+            'pan' => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', CountryProfile::taxId($seedCountry)), 0, 10)),
+            'currency' => CountryProfile::currencyCode($seedCountry),
+            'currency_symbol' => CountryProfile::currencySymbol($seedCountry),
+            'address' => CountryProfile::street($seedCountry),
+            'city' => CountryProfile::city($seedCountry),
+            'state' => CountryProfile::state($seedCountry),
+            'state_code' => $seedCountry === 'IN' ? '27' : $seedCountry,
+            'pincode' => CountryProfile::postalCode($seedCountry),
+            'bank_name' => 'Primary Commercial Bank',
             'bank_account_no' => '50200012345678',
-            'bank_ifsc' => 'HDFC0000123',
-            'invoice_prefix' => 'TO-MUM-',
+            'bank_ifsc' => 'BANK0000123',
+            'invoice_prefix' => 'INV-',
             'is_active' => true,
         ]);
 
         // 2. Branches
-        $branchMumbai = Branch::create([
+        $branchPrimary = Branch::create([
             'company_id' => $company->id,
-            'name' => 'Mumbai Flagship & Surfacing Lab',
-            'code' => 'MUM-01',
-            'phone' => '+91 22 2490 8899',
-            'email' => 'mumbai@thrumble.opticals',
-            'gstin' => '27AAACV1234F1Z5',
-            'state_code' => '27',
-            'address' => 'Phoenix Millennium Mall, Lower Parel',
-            'city' => 'Mumbai',
-            'state' => 'Maharashtra',
-            'pincode' => '400013',
+            'name' => $hqLoc['city'] . ' Flagship & Surfacing Lab',
+            'code' => $hqCode,
+            'phone' => CountryProfile::phone($seedCountry),
+            'email' => CountryProfile::brandEmail('hq'),
+            'gstin' => CountryProfile::taxId($seedCountry),
+            'state_code' => $seedCountry === 'IN' ? '27' : $seedCountry,
+            'address' => $hqLoc['street'],
+            'city' => $hqLoc['city'],
+            'state' => $hqLoc['state'],
+            'pincode' => $hqLoc['postal_code'],
             'is_headquarters' => true,
             'has_lab' => true,
             'is_active' => true,
         ]);
 
-        $branchPune = Branch::create([
+        $branchSecondary = Branch::create([
             'company_id' => $company->id,
-            'name' => 'Pune Koregaon Park Boutique',
-            'code' => 'PUN-01',
-            'phone' => '+91 20 2615 4433',
-            'email' => 'pune@thrumble.opticals',
-            'gstin' => '27AAACV1234F1Z5',
-            'state_code' => '27',
-            'address' => 'North Main Road, Koregaon Park',
-            'city' => 'Pune',
-            'state' => 'Maharashtra',
-            'pincode' => '411001',
+            'name' => $branch2Loc['city'] . ' Optical Boutique',
+            'code' => $b2Code,
+            'phone' => CountryProfile::samplePhone(1, $seedCountry),
+            'email' => CountryProfile::brandEmail('branch2'),
+            'gstin' => CountryProfile::sampleTaxId(1, $seedCountry),
+            'state_code' => $seedCountry === 'IN' ? '27' : $seedCountry,
+            'address' => $branch2Loc['street'],
+            'city' => $branch2Loc['city'],
+            'state' => $branch2Loc['state'],
+            'pincode' => $branch2Loc['postal_code'],
             'is_headquarters' => false,
             'has_lab' => false,
             'is_active' => true,
@@ -98,77 +113,79 @@ class DatabaseSeeder extends Seeder
         // 3. Warehouses
         $mainWarehouse = Warehouse::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
-            'name' => 'Mumbai Central Lens & Frame Depot',
-            'code' => 'WH-MUM-01',
-            'location' => 'Lower Parel Basement Vault',
+            'branch_id' => $branchPrimary->id,
+            'name' => $hqLoc['city'] . ' Central Lens & Frame Depot',
+            'code' => 'WH-' . $hqCode,
+            'location' => $hqLoc['city'] . ' Central Vault',
             'is_default' => true,
             'is_active' => true,
         ]);
 
-        $puneWarehouse = Warehouse::create([
+        Warehouse::create([
             'company_id' => $company->id,
-            'branch_id' => $branchPune->id,
-            'name' => 'Pune Storefront Counter Stock',
-            'code' => 'WH-PUN-01',
-            'location' => 'Koregaon Display Backroom',
+            'branch_id' => $branchSecondary->id,
+            'name' => $branch2Loc['city'] . ' Storefront Counter Stock',
+            'code' => 'WH-' . $b2Code,
+            'location' => $branch2Loc['city'] . ' Display Backroom',
             'is_default' => false,
             'is_active' => true,
         ]);
 
         // 4. Users with Roles
+        $optometristName = 'Dr. ' . CountryProfile::samplePerson(1, $seedCountry);
+
         $admin = User::create([
-            'name' => 'thrumble.opticals Admin (Super Admin)',
-            'email' => 'admin@thrumble.opticals',
+            'name' => $brandName . ' Admin (Super Admin)',
+            'email' => CountryProfile::demoEmail('admin'),
             'password' => Hash::make('Password@123'),
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'role' => 'admin',
-            'phone' => '+91 98000 11111',
+            'phone' => CountryProfile::samplePhone(0, $seedCountry),
             'is_active' => true,
         ]);
 
         $manager = User::create([
-            'name' => 'Rajesh Sharma (Store Manager)',
-            'email' => 'manager@thrumble.opticals',
+            'name' => CountryProfile::samplePerson(0, $seedCountry) . ' (Store Manager)',
+            'email' => CountryProfile::demoEmail('manager'),
             'password' => Hash::make('Password@123'),
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'role' => 'manager',
-            'phone' => '+91 98000 22222',
+            'phone' => CountryProfile::samplePhone(1, $seedCountry),
             'is_active' => true,
         ]);
 
         $optometrist = User::create([
-            'name' => 'Dr. Ananya Deshmukh, M.Optom',
-            'email' => 'optom@thrumble.opticals',
+            'name' => $optometristName . ', M.Optom',
+            'email' => CountryProfile::demoEmail('optom'),
             'password' => Hash::make('Password@123'),
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'role' => 'optometrist',
-            'phone' => '+91 98000 33333',
+            'phone' => CountryProfile::samplePhone(2, $seedCountry),
             'is_active' => true,
         ]);
 
         $labTech = User::create([
-            'name' => 'Suresh Patil (Senior Edging Technician)',
-            'email' => 'lab@thrumble.opticals',
+            'name' => CountryProfile::samplePerson(2, $seedCountry) . ' (Senior Edging Technician)',
+            'email' => CountryProfile::demoEmail('lab'),
             'password' => Hash::make('Password@123'),
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'role' => 'lab_technician',
-            'phone' => '+91 98000 44444',
+            'phone' => CountryProfile::samplePhone(3, $seedCountry),
             'is_active' => true,
         ]);
 
         $cashier = User::create([
-            'name' => 'Pooja Kulkarni (POS Cashier)',
-            'email' => 'cashier@thrumble.opticals',
+            'name' => CountryProfile::samplePerson(3, $seedCountry) . ' (POS Cashier)',
+            'email' => CountryProfile::demoEmail('cashier'),
             'password' => Hash::make('Password@123'),
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'role' => 'cashier',
-            'phone' => '+91 98000 55555',
+            'phone' => CountryProfile::samplePhone(4, $seedCountry),
             'is_active' => true,
         ]);
 
@@ -178,7 +195,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Essilor Crizal', 'code' => 'ESS'],
             ['name' => 'Carl Zeiss', 'code' => 'CZ'],
             ['name' => 'Oakley', 'code' => 'OK'],
-            ['name' => 'Titan Eyeplus', 'code' => 'TEP'],
+            ['name' => 'OptiFlex', 'code' => 'OPF'],
             ['name' => 'Bausch & Lomb', 'code' => 'BL'],
             ['name' => 'Hoya Lens', 'code' => 'HY'],
             ['name' => 'Silhouette', 'code' => 'SLH'],
@@ -189,12 +206,13 @@ class DatabaseSeeder extends Seeder
         }
 
         // 6. Categories
+        $opticalTaxRate = $seedCountry === 'IN' ? 12.00 : $defaultTaxRate;
         $categoriesData = [
-            ['name' => 'Optical Frames', 'type' => 'frame', 'default_hsn' => '9003', 'default_tax_rate' => 12.00],
-            ['name' => 'Ophthalmic Lenses', 'type' => 'lens', 'default_hsn' => '9001', 'default_tax_rate' => 12.00],
-            ['name' => 'Contact Lenses', 'type' => 'contact_lens', 'default_hsn' => '9001', 'default_tax_rate' => 12.00],
-            ['name' => 'Sunglasses', 'type' => 'sunglasses', 'default_hsn' => '9004', 'default_tax_rate' => 18.00],
-            ['name' => 'Accessories & Solutions', 'type' => 'accessory', 'default_hsn' => '3307', 'default_tax_rate' => 18.00],
+            ['name' => 'Optical Frames', 'type' => 'frame', 'default_hsn' => '9003', 'default_tax_rate' => $opticalTaxRate],
+            ['name' => 'Ophthalmic Lenses', 'type' => 'lens', 'default_hsn' => '9001', 'default_tax_rate' => $opticalTaxRate],
+            ['name' => 'Contact Lenses', 'type' => 'contact_lens', 'default_hsn' => '9001', 'default_tax_rate' => $opticalTaxRate],
+            ['name' => 'Sunglasses', 'type' => 'sunglasses', 'default_hsn' => '9004', 'default_tax_rate' => $defaultTaxRate],
+            ['name' => 'Accessories & Solutions', 'type' => 'accessory', 'default_hsn' => '3307', 'default_tax_rate' => $defaultTaxRate],
         ];
         $categories = [];
         foreach ($categoriesData as $c) {
@@ -202,31 +220,31 @@ class DatabaseSeeder extends Seeder
         }
 
         // 7. Suppliers
-        $supplierEssilor = Supplier::create([
+        Supplier::create([
             'company_id' => $company->id,
-            'name' => 'Essilor India Pvt Ltd',
-            'supplier_code' => 'SUP-ESS-01',
-            'contact_person' => 'Ramesh Nair',
-            'phone' => '+91 80 4123 4567',
-            'email' => 'orders@essilorindia.com',
-            'gstin' => '29AAACE1234M1Z2',
-            'state_code' => '29',
-            'city' => 'Bengaluru',
-            'state' => 'Karnataka',
+            'name' => CountryProfile::sampleCompany(0, $seedCountry),
+            'supplier_code' => 'SUP-OPT-01',
+            'contact_person' => CountryProfile::samplePerson(4, $seedCountry),
+            'phone' => CountryProfile::samplePhone(5, $seedCountry),
+            'email' => 'orders@supplier1.' . CountryProfile::brandDomain(),
+            'gstin' => CountryProfile::sampleTaxId(2, $seedCountry),
+            'state_code' => $seedCountry === 'IN' ? '29' : $seedCountry,
+            'city' => $sup1Loc['city'],
+            'state' => $sup1Loc['state'],
             'current_balance' => 0.00,
         ]);
 
-        $supplierLuxottica = Supplier::create([
+        Supplier::create([
             'company_id' => $company->id,
-            'name' => 'Luxottica India Eyewear Pvt Ltd',
-            'supplier_code' => 'SUP-LUX-01',
-            'contact_person' => 'Deepak Verma',
-            'phone' => '+91 124 456 7890',
-            'email' => 'sales@luxottica.in',
-            'gstin' => '06AAACL9876P1Z3',
-            'state_code' => '06',
-            'city' => 'Gurugram',
-            'state' => 'Haryana',
+            'name' => CountryProfile::sampleCompany(1, $seedCountry),
+            'supplier_code' => 'SUP-OPT-02',
+            'contact_person' => CountryProfile::samplePerson(5, $seedCountry),
+            'phone' => CountryProfile::samplePhone(6, $seedCountry),
+            'email' => 'sales@supplier2.' . CountryProfile::brandDomain(),
+            'gstin' => CountryProfile::sampleTaxId(3, $seedCountry),
+            'state_code' => $seedCountry === 'IN' ? '06' : $seedCountry,
+            'city' => $sup2Loc['city'],
+            'state' => $sup2Loc['state'],
             'current_balance' => 0.00,
         ]);
 
@@ -240,10 +258,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '805289123456',
             'hsn_code' => '9003',
             'product_type' => 'frame',
-            'purchase_price' => 3200.00,
-            'mrp' => 6490.00,
-            'selling_price' => 5890.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(3200.00),
+            'mrp' => $money(6490.00),
+            'selling_price' => $money(5890.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 3,
             'model_no' => 'RX5184',
             'color' => 'Gloss Black',
@@ -270,10 +288,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '900823456789',
             'hsn_code' => '9003',
             'product_type' => 'frame',
-            'purchase_price' => 9500.00,
-            'mrp' => 18900.00,
-            'selling_price' => 17200.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(9500.00),
+            'mrp' => $money(18900.00),
+            'selling_price' => $money(17200.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 2,
             'model_no' => 'TMA 5515',
             'color' => 'Titanium Silver',
@@ -293,17 +311,17 @@ class DatabaseSeeder extends Seeder
 
         $p3 = Product::create([
             'company_id' => $company->id,
-            'brand_id' => $brands['Titan Eyeplus']->id,
+            'brand_id' => $brands['OptiFlex']->id,
             'category_id' => $categories['Optical Frames']->id,
-            'name' => 'Titan Eyeplus Flex TR90 Lightweight Matte Frame',
-            'sku' => 'TEP-TR-9042',
+            'name' => 'OptiFlex TR90 Lightweight Matte Frame',
+            'sku' => 'OPF-TR-9042',
             'barcode' => '890123490421',
             'hsn_code' => '9003',
             'product_type' => 'frame',
-            'purchase_price' => 850.00,
-            'mrp' => 2499.00,
-            'selling_price' => 2199.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(850.00),
+            'mrp' => $money(2499.00),
+            'selling_price' => $money(2199.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 5,
             'model_no' => 'TR9042',
             'color' => 'Matte Navy Blue',
@@ -330,10 +348,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '366224156001',
             'hsn_code' => '9001',
             'product_type' => 'lens',
-            'purchase_price' => 1400.00,
-            'mrp' => 3800.00,
-            'selling_price' => 3400.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(1400.00),
+            'mrp' => $money(3800.00),
+            'selling_price' => $money(3400.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 10,
             'model_no' => 'Crizal Prevencia 1.56',
             'color' => 'Clear with Blue Reflection',
@@ -357,10 +375,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '404280160002',
             'hsn_code' => '9001',
             'product_type' => 'lens',
-            'purchase_price' => 4500.00,
-            'mrp' => 12500.00,
-            'selling_price' => 11000.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(4500.00),
+            'mrp' => $money(12500.00),
+            'selling_price' => $money(11000.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 4,
             'model_no' => 'Zeiss Light 3D 1.60',
             'color' => 'DuraVision Platinum AR',
@@ -384,10 +402,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '078587123987',
             'hsn_code' => '9001',
             'product_type' => 'contact_lens',
-            'purchase_price' => 620.00,
-            'mrp' => 1350.00,
-            'selling_price' => 1199.00,
-            'tax_rate' => 12.00,
+            'purchase_price' => $money(620.00),
+            'mrp' => $money(1350.00),
+            'selling_price' => $money(1199.00),
+            'tax_rate' => $opticalTaxRate,
             'min_stock_alert' => 8,
             'model_no' => 'SofLens 59',
             'description' => 'Deposit-resistant monthly soft contact lenses with hilafilcon B material.',
@@ -410,10 +428,10 @@ class DatabaseSeeder extends Seeder
             'barcode' => '805289302588',
             'hsn_code' => '9004',
             'product_type' => 'sunglasses',
-            'purchase_price' => 5200.00,
-            'mrp' => 10990.00,
-            'selling_price' => 9990.00,
-            'tax_rate' => 18.00,
+            'purchase_price' => $money(5200.00),
+            'mrp' => $money(10990.00),
+            'selling_price' => $money(9990.00),
+            'tax_rate' => $defaultTaxRate,
             'min_stock_alert' => 2,
             'model_no' => 'RB3025',
             'color' => 'Arista Gold / G-15 Green Polarized',
@@ -422,17 +440,17 @@ class DatabaseSeeder extends Seeder
 
         $p8 = Product::create([
             'company_id' => $company->id,
-            'brand_id' => $brands['Titan Eyeplus']->id,
+            'brand_id' => $brands['OptiFlex']->id,
             'category_id' => $categories['Accessories & Solutions']->id,
             'name' => 'OptiClean Anti-Static Lens Cleaner Spray (60ml) + Microfiber Cloth',
             'sku' => 'OPT-CLEAN-60ML',
             'barcode' => '890123412345',
             'hsn_code' => '3307',
             'product_type' => 'accessory',
-            'purchase_price' => 65.00,
-            'mrp' => 250.00,
-            'selling_price' => 199.00,
-            'tax_rate' => 18.00,
+            'purchase_price' => $money(65.00),
+            'mrp' => $money(250.00),
+            'selling_price' => $money(199.00),
+            'tax_rate' => $defaultTaxRate,
             'min_stock_alert' => 20,
             'description' => 'Alcohol-free anti-static formula safe for anti-reflective coatings and camera lenses.',
         ]);
@@ -445,7 +463,7 @@ class DatabaseSeeder extends Seeder
             $qty = $quantities[$idx];
             InventoryStock::create([
                 'company_id' => $company->id,
-                'branch_id' => $branchMumbai->id,
+                'branch_id' => $branchPrimary->id,
                 'warehouse_id' => $mainWarehouse->id,
                 'product_id' => $prod->id,
                 'quantity' => $qty,
@@ -454,7 +472,7 @@ class DatabaseSeeder extends Seeder
 
             InventoryMovement::create([
                 'company_id' => $company->id,
-                'branch_id' => $branchMumbai->id,
+                'branch_id' => $branchPrimary->id,
                 'warehouse_id' => $mainWarehouse->id,
                 'product_id' => $prod->id,
                 'movement_type' => 'initial_stock',
@@ -470,13 +488,13 @@ class DatabaseSeeder extends Seeder
         // 10. Chart of Accounts
         $coaData = [
             ['account_code' => '1001', 'account_name' => 'Store Cash in Hand', 'account_type' => 'asset'],
-            ['account_code' => '1002', 'account_name' => 'HDFC Current Bank Account', 'account_type' => 'asset'],
+            ['account_code' => '1002', 'account_name' => 'Primary Operating Bank Account', 'account_type' => 'asset'],
             ['account_code' => '1003', 'account_name' => 'Trade Accounts Receivable', 'account_type' => 'asset'],
             ['account_code' => '1004', 'account_name' => 'Optical Merchandise Inventory', 'account_type' => 'asset'],
             ['account_code' => '2001', 'account_name' => 'Trade Accounts Payable (Suppliers)', 'account_type' => 'liability'],
-            ['account_code' => '2002', 'account_name' => 'Output CGST Payable', 'account_type' => 'liability'],
-            ['account_code' => '2003', 'account_name' => 'Output SGST Payable', 'account_type' => 'liability'],
-            ['account_code' => '2004', 'account_name' => 'Output IGST Payable', 'account_type' => 'liability'],
+            ['account_code' => '2002', 'account_name' => 'Output ' . $taxLabel . ' Payable (Central/Primary)', 'account_type' => 'liability'],
+            ['account_code' => '2003', 'account_name' => 'Output ' . $taxLabel . ' Payable (State/Local)', 'account_type' => 'liability'],
+            ['account_code' => '2004', 'account_name' => 'Output ' . $taxLabel . ' Payable (Interstate/Export)', 'account_type' => 'liability'],
             ['account_code' => '4001', 'account_name' => 'Optical Retail Sales Revenue', 'account_type' => 'revenue'],
             ['account_code' => '4002', 'account_name' => 'Clinical Consultation Fees', 'account_type' => 'revenue'],
             ['account_code' => '5001', 'account_name' => 'Cost of Goods Sold (Frames & Lenses)', 'account_type' => 'expense'],
@@ -488,16 +506,16 @@ class DatabaseSeeder extends Seeder
         }
 
         // 11. Expense Categories & Sample Expenses
-        $expCatRent = ExpenseCategory::create(['company_id' => $company->id, 'name' => 'Showroom Rent & Electricity', 'code' => 'EXP-RENT']);
+        ExpenseCategory::create(['company_id' => $company->id, 'name' => 'Showroom Rent & Electricity', 'code' => 'EXP-RENT']);
         $expCatCons = ExpenseCategory::create(['company_id' => $company->id, 'name' => 'Lab Consumables & Pads', 'code' => 'EXP-LAB']);
-        $expCatTea = ExpenseCategory::create(['company_id' => $company->id, 'name' => 'Staff Refreshments & Hospitality', 'code' => 'EXP-TEA']);
+        ExpenseCategory::create(['company_id' => $company->id, 'name' => 'Staff Refreshments & Hospitality', 'code' => 'EXP-TEA']);
 
         Expense::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'expense_category_id' => $expCatCons->id,
             'expense_date' => now()->subDays(2)->toDateString(),
-            'amount' => 1850.00,
+            'amount' => $money(1850.00),
             'payment_mode' => 'cash',
             'reference_no' => 'VOUCH-089',
             'description' => 'Diamond edging wheel dressing stick & blocking pads',
@@ -507,32 +525,37 @@ class DatabaseSeeder extends Seeder
         // 12. POS Cash Register
         CashRegister::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'user_id' => $cashier->id,
             'opened_at' => now()->startOfDay()->addHours(9),
-            'opening_amount' => 5000.00,
-            'cash_sales' => 8500.00,
+            'opening_amount' => $money(5000.00),
+            'cash_sales' => $money(8500.00),
             'cash_refunds' => 0.00,
-            'expected_closing' => 13500.00,
+            'expected_closing' => $money(13500.00),
             'status' => 'open',
             'notes' => 'Morning counter float verified',
         ]);
 
         // 13. Customers
+        $cust1Name = CountryProfile::samplePerson(6, $seedCountry);
+        $cust2Name = CountryProfile::samplePerson(7, $seedCountry);
+        $cust1Slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '.', $cust1Name));
+        $cust2Slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '.', $cust2Name));
+
         $c1 = Customer::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_code' => 'CUST-2026-001',
-            'name' => 'Vikram Singhania',
-            'phone' => '+91 98211 44556',
-            'email' => 'vikram.singhania@email.com',
+            'name' => $cust1Name,
+            'phone' => CountryProfile::samplePhone(6, $seedCountry),
+            'email' => $cust1Slug . '@customer.' . CountryProfile::brandDomain(),
             'gender' => 'male',
             'date_of_birth' => '1982-05-14',
-            'address' => 'Flat 802, Kalpataru Heights, Worli',
-            'city' => 'Mumbai',
-            'state' => 'Maharashtra',
-            'state_code' => '27',
-            'pincode' => '400018',
+            'address' => $cust1Loc['street'],
+            'city' => $cust1Loc['city'],
+            'state' => $cust1Loc['state'],
+            'state_code' => $seedCountry === 'IN' ? '27' : $seedCountry,
+            'pincode' => $cust1Loc['postal_code'],
             'outstanding_balance' => 0.00,
             'loyalty_points' => 150,
             'medical_notes' => 'Mild astigmatism, high screen time computer programmer.',
@@ -540,20 +563,20 @@ class DatabaseSeeder extends Seeder
 
         $c2 = Customer::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_code' => 'CUST-2026-002',
-            'name' => 'Meera Nair',
-            'phone' => '+91 98199 77889',
-            'email' => 'meera.nair@corporate.in',
+            'name' => $cust2Name,
+            'phone' => CountryProfile::samplePhone(7, $seedCountry),
+            'email' => $cust2Slug . '@customer.' . CountryProfile::brandDomain(),
             'gender' => 'female',
             'date_of_birth' => '1976-11-20',
-            'address' => 'B-44, Hiranandani Gardens, Powai',
-            'city' => 'Mumbai',
-            'state' => 'Maharashtra',
-            'state_code' => '27',
-            'pincode' => '400076',
-            'gstin' => '27AAACN5566K1Z9',
-            'outstanding_balance' => 2500.00,
+            'address' => $cust2Loc['street'],
+            'city' => $cust2Loc['city'],
+            'state' => $cust2Loc['state'],
+            'state_code' => $seedCountry === 'IN' ? '27' : $seedCountry,
+            'pincode' => $cust2Loc['postal_code'],
+            'gstin' => CountryProfile::sampleTaxId(4, $seedCountry),
+            'outstanding_balance' => $money(2500.00),
             'loyalty_points' => 320,
             'medical_notes' => 'Presbyopia onset. Requires wide progressive corridor.',
         ]);
@@ -561,13 +584,13 @@ class DatabaseSeeder extends Seeder
         // Prescription for Customer 1
         $rx1 = Prescription::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c1->id,
             'prescription_number' => 'RX-2026-00101',
             'prescription_date' => now()->subDays(5)->toDateString(),
             'expiry_date' => now()->addYear()->toDateString(),
-            'doctor_name' => 'Dr. Ananya Deshmukh',
-            'clinic_hospital' => 'thrumble.opticals Optometry Clinic',
+            'doctor_name' => $optometristName,
+            'clinic_hospital' => $brandName . ' Optometry Clinic',
             'prescription_type' => 'single_vision',
             'od_sph' => -1.75,
             'od_cyl' => -0.50,
@@ -592,13 +615,13 @@ class DatabaseSeeder extends Seeder
         // Prescription for Customer 2 (Progressive)
         $rx2 = Prescription::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c2->id,
             'prescription_number' => 'RX-2026-00102',
             'prescription_date' => now()->subDays(1)->toDateString(),
             'expiry_date' => now()->addYear()->toDateString(),
-            'doctor_name' => 'Dr. Ananya Deshmukh',
-            'clinic_hospital' => 'thrumble.opticals Optometry Clinic',
+            'doctor_name' => $optometristName,
+            'clinic_hospital' => $brandName . ' Optometry Clinic',
             'prescription_type' => 'progressive',
             'od_sph' => 1.00,
             'od_cyl' => -0.25,
@@ -623,7 +646,7 @@ class DatabaseSeeder extends Seeder
         // Eye Measurements for Customer 2
         $em2 = EyeMeasurement::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c2->id,
             'measurement_date' => now()->subDays(1)->toDateString(),
             'pd_binocular' => 62.0,
@@ -645,9 +668,28 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 14. Sales Order 1 (Completed & Delivered)
+        $o1FramePrice = $money(5890.00);
+        $o1FrameDiscount = $money(500.00);
+        $o1FrameTaxable = round($o1FramePrice - $o1FrameDiscount, 2);
+        $o1FrameHalfTax = round($o1FrameTaxable * ($opticalTaxRate / 200), 2);
+        $o1FrameTotal = round($o1FrameTaxable + ($o1FrameHalfTax * 2), 2);
+
+        $o1LensPrice = $money(3400.00);
+        $o1LensTaxable = $o1LensPrice;
+        $o1LensHalfTax = round($o1LensTaxable * ($opticalTaxRate / 200), 2);
+        $o1LensTotal = round($o1LensTaxable + ($o1LensHalfTax * 2), 2);
+
+        $o1Subtotal = round($o1FramePrice + $o1LensPrice, 2);
+        $o1Taxable = round($o1FrameTaxable + $o1LensTaxable, 2);
+        $o1Cgst = round($o1FrameHalfTax + $o1LensHalfTax, 2);
+        $o1Sgst = $o1Cgst;
+        $o1Total = round($o1FrameTotal + $o1LensTotal, 2);
+        $o1Advance = round($o1Total * 0.5, 2);
+        $o1Final = round($o1Total - $o1Advance, 2);
+
         $order1 = SalesOrder::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c1->id,
             'prescription_id' => $rx1->id,
             'salesperson_id' => $cashier->id,
@@ -655,15 +697,15 @@ class DatabaseSeeder extends Seeder
             'order_date' => now()->subDays(4)->toDateString(),
             'delivery_due_date' => now()->subDays(1)->toDateString(),
             'delivered_at' => now()->subDays(1)->toDateTimeString(),
-            'subtotal' => 9290.00,
-            'discount_amount' => 500.00,
-            'taxable_amount' => 8790.00,
-            'cgst_amount' => 527.40,
-            'sgst_amount' => 527.40,
+            'subtotal' => $o1Subtotal,
+            'discount_amount' => $o1FrameDiscount,
+            'taxable_amount' => $o1Taxable,
+            'cgst_amount' => $o1Cgst,
+            'sgst_amount' => $o1Sgst,
             'igst_amount' => 0.00,
-            'round_off' => 0.20,
-            'total_amount' => 9845.00,
-            'paid_amount' => 9845.00,
+            'round_off' => 0.00,
+            'total_amount' => $o1Total,
+            'paid_amount' => $o1Total,
             'balance_amount' => 0.00,
             'order_status' => 'delivered',
             'payment_status' => 'paid',
@@ -677,14 +719,14 @@ class DatabaseSeeder extends Seeder
             'item_type' => 'frame',
             'hsn_code' => '9003',
             'quantity' => 1,
-            'unit_price' => 5890.00,
-            'discount_amount' => 500.00,
-            'taxable_amount' => 5390.00,
-            'tax_rate' => 12.00,
-            'cgst_amount' => 323.40,
-            'sgst_amount' => 323.40,
+            'unit_price' => $o1FramePrice,
+            'discount_amount' => $o1FrameDiscount,
+            'taxable_amount' => $o1FrameTaxable,
+            'tax_rate' => $opticalTaxRate,
+            'cgst_amount' => $o1FrameHalfTax,
+            'sgst_amount' => $o1FrameHalfTax,
             'igst_amount' => 0.00,
-            'total_amount' => 6036.80,
+            'total_amount' => $o1FrameTotal,
         ]);
 
         SalesOrderItem::create([
@@ -695,63 +737,63 @@ class DatabaseSeeder extends Seeder
             'hsn_code' => '9001',
             'eye_target' => 'both',
             'quantity' => 1,
-            'unit_price' => 3400.00,
+            'unit_price' => $o1LensPrice,
             'discount_amount' => 0.00,
-            'taxable_amount' => 3400.00,
-            'tax_rate' => 12.00,
-            'cgst_amount' => 204.00,
-            'sgst_amount' => 204.00,
+            'taxable_amount' => $o1LensTaxable,
+            'tax_rate' => $opticalTaxRate,
+            'cgst_amount' => $o1LensHalfTax,
+            'sgst_amount' => $o1LensHalfTax,
             'igst_amount' => 0.00,
-            'total_amount' => 3808.00,
+            'total_amount' => $o1LensTotal,
         ]);
 
         Payment::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order1->id,
             'customer_id' => $c1->id,
             'receipt_number' => 'RCT-2026-0001',
             'payment_date' => now()->subDays(4)->toDateString(),
-            'amount' => 5000.00,
+            'amount' => $o1Advance,
             'payment_mode' => 'upi',
-            'transaction_reference' => 'UPI/98211/349281',
+            'transaction_reference' => 'PAY/ADV/349281',
             'notes' => 'Advance booking token',
             'collected_by' => $cashier->id,
         ]);
 
         Payment::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order1->id,
             'customer_id' => $c1->id,
             'receipt_number' => 'RCT-2026-0002',
             'payment_date' => now()->subDays(1)->toDateString(),
-            'amount' => 4845.00,
+            'amount' => $o1Final,
             'payment_mode' => 'card',
-            'transaction_reference' => 'HDFC-POS-7821',
+            'transaction_reference' => 'POS-CARD-7821',
             'notes' => 'Final delivery balance payment',
             'collected_by' => $cashier->id,
         ]);
 
         Invoice::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order1->id,
             'customer_id' => $c1->id,
             'invoice_number' => 'INV-2026-00101',
             'invoice_date' => now()->subDays(1)->toDateString(),
-            'taxable_amount' => 8790.00,
-            'cgst_amount' => 527.40,
-            'sgst_amount' => 527.40,
+            'taxable_amount' => $o1Taxable,
+            'cgst_amount' => $o1Cgst,
+            'sgst_amount' => $o1Sgst,
             'igst_amount' => 0.00,
-            'total_amount' => 9845.00,
-            'place_of_supply' => '27',
+            'total_amount' => $o1Total,
+            'place_of_supply' => $seedCountry === 'IN' ? '27' : $seedCountry,
             'is_b2b' => false,
         ]);
 
         $ljc1 = LabJobCard::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order1->id,
             'job_number' => 'LJC-2026-0001',
             'lab_type' => 'in_house',
@@ -767,7 +809,7 @@ class DatabaseSeeder extends Seeder
             'technician_id' => $labTech->id,
             'started_at' => now()->subDays(3),
             'completed_at' => now()->subDays(1)->subHours(3),
-            'lab_cost' => 350.00,
+            'lab_cost' => $money(350.00),
         ]);
 
         LabJobLog::create([
@@ -814,9 +856,28 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 15. Sales Order 2 (In-Lab Processing - Progressive Lens)
+        $o2FramePrice = $money(17200.00);
+        $o2FrameDiscount = $money(1000.00);
+        $o2FrameTaxable = round($o2FramePrice - $o2FrameDiscount, 2);
+        $o2FrameHalfTax = round($o2FrameTaxable * ($opticalTaxRate / 200), 2);
+        $o2FrameTotal = round($o2FrameTaxable + ($o2FrameHalfTax * 2), 2);
+
+        $o2LensPrice = $money(11000.00);
+        $o2LensTaxable = $o2LensPrice;
+        $o2LensHalfTax = round($o2LensTaxable * ($opticalTaxRate / 200), 2);
+        $o2LensTotal = round($o2LensTaxable + ($o2LensHalfTax * 2), 2);
+
+        $o2Subtotal = round($o2FramePrice + $o2LensPrice, 2);
+        $o2Taxable = round($o2FrameTaxable + $o2LensTaxable, 2);
+        $o2Cgst = round($o2FrameHalfTax + $o2LensHalfTax, 2);
+        $o2Sgst = $o2Cgst;
+        $o2Total = round($o2FrameTotal + $o2LensTotal, 2);
+        $o2Advance = round($o2Total * 0.5, 2);
+        $o2Balance = round($o2Total - $o2Advance, 2);
+
         $order2 = SalesOrder::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c2->id,
             'prescription_id' => $rx2->id,
             'eye_measurement_id' => $em2->id,
@@ -824,16 +885,16 @@ class DatabaseSeeder extends Seeder
             'order_number' => 'ORD-2026-1002',
             'order_date' => now()->subDays(1)->toDateString(),
             'delivery_due_date' => now()->addDays(2)->toDateString(),
-            'subtotal' => 28200.00,
-            'discount_amount' => 1000.00,
-            'taxable_amount' => 27200.00,
-            'cgst_amount' => 1632.00,
-            'sgst_amount' => 1632.00,
+            'subtotal' => $o2Subtotal,
+            'discount_amount' => $o2FrameDiscount,
+            'taxable_amount' => $o2Taxable,
+            'cgst_amount' => $o2Cgst,
+            'sgst_amount' => $o2Sgst,
             'igst_amount' => 0.00,
             'round_off' => 0.00,
-            'total_amount' => 30464.00,
-            'paid_amount' => 15000.00,
-            'balance_amount' => 15464.00,
+            'total_amount' => $o2Total,
+            'paid_amount' => $o2Advance,
+            'balance_amount' => $o2Balance,
             'order_status' => 'in_lab',
             'payment_status' => 'partially_paid',
             'notes' => 'Urgent VIP order. Premium Zeiss Light 3D progressive.',
@@ -846,14 +907,14 @@ class DatabaseSeeder extends Seeder
             'item_type' => 'frame',
             'hsn_code' => '9003',
             'quantity' => 1,
-            'unit_price' => 17200.00,
-            'discount_amount' => 1000.00,
-            'taxable_amount' => 16200.00,
-            'tax_rate' => 12.00,
-            'cgst_amount' => 972.00,
-            'sgst_amount' => 972.00,
+            'unit_price' => $o2FramePrice,
+            'discount_amount' => $o2FrameDiscount,
+            'taxable_amount' => $o2FrameTaxable,
+            'tax_rate' => $opticalTaxRate,
+            'cgst_amount' => $o2FrameHalfTax,
+            'sgst_amount' => $o2FrameHalfTax,
             'igst_amount' => 0.00,
-            'total_amount' => 18144.00,
+            'total_amount' => $o2FrameTotal,
         ]);
 
         SalesOrderItem::create([
@@ -864,33 +925,33 @@ class DatabaseSeeder extends Seeder
             'hsn_code' => '9001',
             'eye_target' => 'both',
             'quantity' => 1,
-            'unit_price' => 11000.00,
+            'unit_price' => $o2LensPrice,
             'discount_amount' => 0.00,
-            'taxable_amount' => 11000.00,
-            'tax_rate' => 12.00,
-            'cgst_amount' => 660.00,
-            'sgst_amount' => 660.00,
+            'taxable_amount' => $o2LensTaxable,
+            'tax_rate' => $opticalTaxRate,
+            'cgst_amount' => $o2LensHalfTax,
+            'sgst_amount' => $o2LensHalfTax,
             'igst_amount' => 0.00,
-            'total_amount' => 12320.00,
+            'total_amount' => $o2LensTotal,
         ]);
 
         Payment::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order2->id,
             'customer_id' => $c2->id,
             'receipt_number' => 'RCT-2026-0003',
             'payment_date' => now()->subDays(1)->toDateString(),
-            'amount' => 15000.00,
+            'amount' => $o2Advance,
             'payment_mode' => 'upi',
-            'transaction_reference' => 'UPI/CORP/8899120',
+            'transaction_reference' => 'PAY/CORP/8899120',
             'notes' => '50% Advance booking deposit',
             'collected_by' => $cashier->id,
         ]);
 
         LabJobCard::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'sales_order_id' => $order2->id,
             'job_number' => 'LJC-2026-0002',
             'lab_type' => 'in_house',
@@ -909,20 +970,20 @@ class DatabaseSeeder extends Seeder
             'technician_id' => $labTech->id,
             'started_at' => now()->subHours(6),
             'estimated_completion_at' => now()->addHours(18),
-            'lab_cost' => 650.00,
+            'lab_cost' => $money(650.00),
             'notes' => 'Requires rimless lens drilling with 1.4mm drill bit coordinates.',
         ]);
 
         // 16. Frame Repair Record
         Repair::create([
             'company_id' => $company->id,
-            'branch_id' => $branchMumbai->id,
+            'branch_id' => $branchPrimary->id,
             'customer_id' => $c1->id,
             'repair_number' => 'REP-2026-001',
             'frame_description' => 'Oakley Holbrook Acetate Sunglasses',
             'issue_description' => 'Left temple hinge screw missing and nose pad cushion replacement required.',
-            'estimated_cost' => 450.00,
-            'advance_paid' => 450.00,
+            'estimated_cost' => $money(450.00),
+            'advance_paid' => $money(450.00),
             'status' => 'in_repair',
             'received_date' => now()->toDateString(),
             'delivery_due_date' => now()->addDays(1)->toDateString(),

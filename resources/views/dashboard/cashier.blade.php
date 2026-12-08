@@ -8,7 +8,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-teal-500/30 text-teal-200 text-xs font-semibold uppercase tracking-wider">POS Counter 1</span>
-                <span class="text-xs text-teal-100">Mumbai Lower Parel Showroom</span>
+                <span class="text-xs text-teal-100">{{ $user->branch->name ?? (\App\Support\CountryProfile::city() . ' Showroom') }}</span>
             </div>
             <h2 class="text-xl font-black mt-1">Cashier Station: {{ $user->name }}</h2>
             <p class="text-xs text-teal-100 mt-0.5">Quick barcode checkout, advance deposits, order delivery balance collection, and daily cash balancing.</p>
@@ -26,19 +26,19 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today's Total Collected</p>
-                <h3 class="text-2xl font-black text-slate-900 mt-1">₹{{ number_format($todayPayments, 2) }}</h3>
+                <h3 class="text-2xl font-black text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($todayPayments) }}</h3>
                 <p class="text-[11px] text-teal-600 font-medium mt-0.5">Across all tender modes</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-xl">
-                ₹
+                {{ trim(\App\Support\CountryProfile::currencySymbol()) }}
             </div>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cash in Drawer</p>
-                <h3 class="text-2xl font-black text-slate-900 mt-1">₹{{ number_format($cashPayments, 2) }}</h3>
-                <p class="text-[11px] text-slate-400 mt-0.5">Opening Float: ₹5,000.00</p>
+                <h3 class="text-2xl font-black text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($cashPayments) }}</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Opening Float: {{ \App\Support\CountryProfile::formatMoney(\App\Support\CountryProfile::scaledAmount(5000.00)) }}</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xl">
                 💵
@@ -48,7 +48,7 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">UPI / QR Collections</p>
-                <h3 class="text-2xl font-black text-slate-900 mt-1">₹{{ number_format($upiPayments, 2) }}</h3>
+                <h3 class="text-2xl font-black text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($upiPayments) }}</h3>
                 <p class="text-[11px] text-indigo-600 font-medium mt-0.5">Direct bank settlements</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xl">
@@ -59,7 +59,7 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Card POS Machine</p>
-                <h3 class="text-2xl font-black text-slate-900 mt-1">₹{{ number_format($cardPayments, 2) }}</h3>
+                <h3 class="text-2xl font-black text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($cardPayments) }}</h3>
                 <p class="text-[11px] text-purple-600 font-medium mt-0.5">Credit / Debit cards</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-xl">
@@ -105,10 +105,10 @@
                                 <div class="text-slate-800 font-semibold">{{ $ord->items->pluck('item_name')->join(', ') }}</div>
                             </td>
                             <td class="py-4 px-6 text-right font-mono font-bold text-slate-900">
-                                ₹{{ number_format($ord->total_amount, 2) }}
+                                {{ \App\Support\CountryProfile::formatMoney($ord->total_amount) }}
                             </td>
                             <td class="py-4 px-6 text-right font-mono font-extrabold text-sm {{ $ord->balance_amount > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
-                                ₹{{ number_format($ord->balance_amount, 2) }}
+                                {{ \App\Support\CountryProfile::formatMoney($ord->balance_amount) }}
                             </td>
                             <td class="py-4 px-6 text-right space-x-2">
                                 <a href="{{ route('orders.show', $ord->id) }}" class="px-3.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-600 hover:text-white text-teal-700 text-xs font-bold transition">
@@ -139,7 +139,7 @@
                         <p class="text-slate-500 mt-0.5">Mode: <span class="uppercase font-semibold text-slate-700">{{ $rcpt->payment_mode }}</span> • Ref: {{ $rcpt->transaction_reference ?? 'Counter Cash' }}</p>
                     </div>
                     <div class="text-right">
-                        <span class="font-mono font-black text-sm text-slate-900">₹{{ number_format($rcpt->amount, 2) }}</span>
+                        <span class="font-mono font-black text-sm text-slate-900">{{ \App\Support\CountryProfile::formatMoney($rcpt->amount) }}</span>
                     </div>
                 </div>
             @empty

@@ -63,11 +63,11 @@
                                 </span>
                             </td>
                             <td class="py-4 px-6 font-extrabold text-slate-900 text-sm">
-                                ₹{{ number_format($o->total_amount, 2) }}
+                                {{ \App\Support\CountryProfile::formatMoney($o->total_amount) }}
                             </td>
                             <td class="py-4 px-6">
                                 @if($o->balance_amount > 0)
-                                    <span class="text-rose-600 font-bold">Due: ₹{{ number_format($o->balance_amount, 2) }}</span>
+                                    <span class="text-rose-600 font-bold">Due: {{ \App\Support\CountryProfile::formatMoney($o->balance_amount) }}</span>
                                 @else
                                     <span class="text-emerald-600 font-bold">Paid</span>
                                 @endif

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'thrumble.opticals' }} | thrumble.opticals</title>
+    <title>{{ $title ?? config('branding.name') }} | {{ config('branding.name') }}</title>
     
     <!-- Google Fonts & Tailwind CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,8 +68,12 @@
                     </svg>
                 </div>
                 <div>
-                    <span class="font-extrabold text-white text-sm tracking-tight">thrumble.opticals</span>
-                    <span class="block text-[10px] uppercase tracking-wider text-teal-400 font-bold">Optical ERP</span>
+                    @if(config('branding.prefix') || config('branding.suffix'))
+                        <span class="font-extrabold text-white text-sm tracking-tight">{{ config('branding.prefix') }}<span class="text-teal-400">{{ config('branding.suffix') }}</span></span>
+                    @else
+                        <span class="font-extrabold text-white text-sm tracking-tight">{{ config('branding.name') }}</span>
+                    @endif
+                    <span class="block text-[10px] uppercase tracking-wider text-teal-400 font-bold">{{ config('branding.tagline') }}</span>
                 </div>
             </div>
 
@@ -79,7 +83,7 @@
                     <span class="w-2 h-2 rounded-full {{ $currentUser->isLabTechnician() ? 'bg-amber-400' : ($currentUser->isOptometrist() ? 'bg-sky-400' : ($currentUser->isCashier() ? 'bg-teal-400' : 'bg-emerald-400')) }} animate-pulse"></span>
                     <span class="truncate font-bold text-white capitalize">{{ str_replace('_', ' ', $currentUser->role) }}</span>
                 </div>
-                <span class="px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 text-[10px] font-mono">MUM-01</span>
+                <span class="px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 text-[10px] font-mono">{{ $currentUser->branch->code ?? 'HQ-01' }}</span>
             </div>
 
             <!-- Role-Specific Navigation Links -->
@@ -177,7 +181,7 @@
 
                     <a href="{{ route('invoices.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg {{ request()->routeIs('invoices.*') ? 'bg-slate-800 text-white font-medium' : 'hover:bg-slate-800/60 hover:text-white transition' }}">
                         <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10 8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z"></path></svg>
-                        <span>GST Invoices & Cash</span>
+                        <span>{{ \App\Support\CountryProfile::taxLabel() }} Invoices & Cash</span>
                     </a>
                 @endif
             </nav>
@@ -277,13 +281,37 @@
             </main>
 
             <!-- Footer Credits -->
+            @php
+                $footerCopyright = config('branding.footer.copyright') ?: ('© ' . date('Y') . ' ' . config('branding.name'));
+                $showFooterCredits = config('branding.footer.show_credits');
+                $footerCreditText = config('branding.footer.credit_text');
+                $footerCreditUrl = config('branding.footer.credit_url');
+                $footerSecondaryText = config('branding.footer.secondary_credit_text');
+                $footerSecondaryUrl = config('branding.footer.secondary_credit_url');
+            @endphp
             <footer class="bg-white border-t border-slate-200/80 px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 flex-shrink-0 print:hidden">
-                <div class="font-semibold text-slate-700">&copy; {{ date('Y') }} thrumble.opticals</div>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span>Developed by <a href="https://www.attrixtech.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline">Attrix Technologies</a></span>
-                    <span class="text-slate-300">|</span>
-                    <span>Marketing by <a href="https://www.infusionn.in" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-600 hover:text-teal-700 hover:underline">Infusionn Pvt. Ltd.</a></span>
-                </div>
+                <div class="font-semibold text-slate-700">{{ $footerCopyright }}</div>
+                @if($showFooterCredits && ($footerCreditText || $footerSecondaryText))
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        @if($footerCreditText)
+                            @if($footerCreditUrl)
+                                <a href="{{ $footerCreditUrl }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline">{{ $footerCreditText }}</a>
+                            @else
+                                <span class="font-semibold text-slate-700">{{ $footerCreditText }}</span>
+                            @endif
+                        @endif
+                        @if($footerCreditText && $footerSecondaryText)
+                            <span class="text-slate-300">|</span>
+                        @endif
+                        @if($footerSecondaryText)
+                            @if($footerSecondaryUrl)
+                                <a href="{{ $footerSecondaryUrl }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-600 hover:text-teal-700 hover:underline">{{ $footerSecondaryText }}</a>
+                            @else
+                                <span class="font-semibold text-slate-700">{{ $footerSecondaryText }}</span>
+                            @endif
+                        @endif
+                    </div>
+                @endif
             </footer>
         </div>
     </div>

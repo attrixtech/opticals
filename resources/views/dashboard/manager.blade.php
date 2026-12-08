@@ -10,11 +10,11 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today's Branch Sales</p>
-                    <h3 class="text-2xl font-black text-slate-900 mt-1">₹{{ number_format($todaySales, 2) }}</h3>
-                    <p class="text-[11px] text-emerald-600 font-semibold mt-1">Month: ₹{{ number_format($monthSales, 2) }}</p>
+                    <h3 class="text-2xl font-black text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($todaySales) }}</h3>
+                    <p class="text-[11px] text-emerald-600 font-semibold mt-1">Month: {{ \App\Support\CountryProfile::formatMoney($monthSales) }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
-                    ₹
+                    {{ trim(\App\Support\CountryProfile::currencySymbol()) }}
                 </div>
             </div>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
@@ -94,8 +94,8 @@
                                     {{ str_replace('_', ' ', $ord->order_status) }}
                                 </span>
                             </td>
-                            <td class="py-4 px-6 text-right font-mono font-bold text-slate-900">₹{{ number_format($ord->total_amount, 2) }}</td>
-                            <td class="py-4 px-6 text-right font-mono {{ $ord->balance_amount > 0 ? 'text-rose-600 font-bold' : 'text-slate-400' }}">₹{{ number_format($ord->balance_amount, 2) }}</td>
+                            <td class="py-4 px-6 text-right font-mono font-bold text-slate-900">{{ \App\Support\CountryProfile::formatMoney($ord->total_amount) }}</td>
+                            <td class="py-4 px-6 text-right font-mono {{ $ord->balance_amount > 0 ? 'text-rose-600 font-bold' : 'text-slate-400' }}">{{ \App\Support\CountryProfile::formatMoney($ord->balance_amount) }}</td>
                             <td class="py-4 px-6 text-right">
                                 <a href="{{ route('orders.show', $ord->id) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-700 text-xs font-semibold transition">View Order</a>
                             </td>

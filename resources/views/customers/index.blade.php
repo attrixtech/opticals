@@ -10,7 +10,7 @@
                 type="text" 
                 name="search" 
                 value="{{ request('search') }}" 
-                placeholder="Search by name, phone, code, or GSTIN..." 
+                placeholder="Search by name, phone, code, or {{ \App\Support\CountryProfile::taxIdLabel() }}..." 
                 class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
             >
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -46,7 +46,7 @@
                                 <div class="text-[11px] text-slate-500">{{ $c->phone }} {{ $c->email ? '• ' . $c->email : '' }}</div>
                             </td>
                             <td class="py-4 px-6 text-slate-600">
-                                {{ $c->city ?? 'Mumbai' }}, {{ $c->state ?? 'Maharashtra' }}
+                                {{ $c->city ?: \App\Support\CountryProfile::city() }}, {{ $c->state ?: \App\Support\CountryProfile::state() }}
                             </td>
                             <td class="py-4 px-6">
                                 <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px]">

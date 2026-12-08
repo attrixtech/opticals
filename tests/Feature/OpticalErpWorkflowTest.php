@@ -33,16 +33,16 @@ class OpticalErpWorkflowTest extends TestCase
         parent::setUp();
 
         $this->company = Company::create([
-            'name' => 'thrumble.opticals Test HQ',
-            'code' => 'TO-TEST',
+            'name' => config('branding.name') . ' Test HQ',
+            'code' => 'OPT-TEST',
             'state_code' => '27',
-            'gstin' => '27AAACV1234F1Z5',
+            'gstin' => \App\Support\CountryProfile::taxId(),
         ]);
 
         $this->branch = Branch::create([
             'company_id' => $this->company->id,
-            'name' => 'Mumbai Test Branch',
-            'code' => 'MUM-TEST',
+            'name' => \App\Support\CountryProfile::city() . ' Test Branch',
+            'code' => 'HQ-TEST',
             'state_code' => '27',
             'has_lab' => true,
         ]);
@@ -115,8 +115,8 @@ class OpticalErpWorkflowTest extends TestCase
     {
         $response = $this->get(route('login'));
         $response->assertStatus(200);
-        $response->assertSee('thrumble.opticals');
-        $response->assertSee('admin@thrumble.opticals');
+        $response->assertSee(config('branding.name'));
+        $response->assertSee(\App\Support\CountryProfile::demoEmail('admin'));
         $response->assertSee('fillCredentials');
     }
 
@@ -150,7 +150,7 @@ class OpticalErpWorkflowTest extends TestCase
     {
         $response = $this->actingAs($this->user)->get(route('dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('thrumble.opticals');
+        $response->assertSee(config('branding.name'));
         $response->assertSee('Sales');
     }
 

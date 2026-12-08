@@ -48,7 +48,7 @@
                                 <div class="text-[11px] text-slate-500">{{ $rep->issue_description }}</div>
                             </td>
                             <td class="py-4 px-6 text-slate-600">{{ $rep->technician->name ?? 'Bench Technician' }}</td>
-                            <td class="py-4 px-6 text-right font-mono font-bold">₹{{ number_format($rep->estimated_cost, 2) }}</td>
+                            <td class="py-4 px-6 text-right font-mono font-bold">{{ \App\Support\CountryProfile::formatMoney($rep->estimated_cost) }}</td>
                             <td class="py-4 px-6 text-center">
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
                                     {{ $rep->status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : ($rep->status === 'ready' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800') }}">
@@ -130,11 +130,11 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Estimated Cost (₹) *</label>
-                        <input type="number" step="0.01" name="estimated_cost" value="350.00" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+                        <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Estimated Cost ({{ \App\Support\CountryProfile::currencySymbol() }}) *</label>
+                        <input type="number" step="0.01" name="estimated_cost" value="{{ \App\Support\CountryProfile::scaledAmount(350.00) }}" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold">
                     </div>
                     <div>
-                        <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Advance Paid (₹)</label>
+                        <label class="block font-bold uppercase tracking-wider text-slate-700 mb-1">Advance Paid ({{ \App\Support\CountryProfile::currencySymbol() }})</label>
                         <input type="number" step="0.01" name="advance_paid" value="0.00" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                     </div>
                 </div>

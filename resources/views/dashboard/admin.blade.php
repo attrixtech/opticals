@@ -11,13 +11,13 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today's Total Sales</p>
-                    <h3 class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($todaySales, 2) }}</h3>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($todaySales) }}</h3>
                     <p class="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
-                        <span>This Month: ₹{{ number_format($monthSales, 2) }}</span>
+                        <span>This Month: {{ \App\Support\CountryProfile::formatMoney($monthSales) }}</span>
                     </p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg border border-blue-100">
-                    ₹
+                    {{ trim(\App\Support\CountryProfile::currencySymbol()) }}
                 </div>
             </div>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
@@ -43,7 +43,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Inventory Valuation</p>
-                    <h3 class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($totalValuation, 2) }}</h3>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mt-1">{{ \App\Support\CountryProfile::formatMoney($totalValuation) }}</h3>
                     <p class="text-[11px] text-teal-600 font-semibold mt-1">Cost value in depots</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
@@ -154,9 +154,9 @@
                             <p class="text-xs text-slate-500 mt-0.5">{{ $order->customer->name }} • {{ $order->items->count() }} item(s)</p>
                         </div>
                         <div class="text-right">
-                            <div class="font-extrabold text-sm text-slate-900">₹{{ number_format($order->total_amount, 2) }}</div>
+                            <div class="font-extrabold text-sm text-slate-900">{{ \App\Support\CountryProfile::formatMoney($order->total_amount) }}</div>
                             <div class="text-[11px] {{ $order->balance_amount > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600' }}">
-                                {{ $order->balance_amount > 0 ? 'Due: ₹'.number_format($order->balance_amount, 2) : 'Fully Paid' }}
+                                {{ $order->balance_amount > 0 ? 'Due: ' . \App\Support\CountryProfile::formatMoney($order->balance_amount) : 'Fully Paid' }}
                             </div>
                         </div>
                     </div>

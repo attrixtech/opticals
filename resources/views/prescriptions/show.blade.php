@@ -22,13 +22,17 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-8 print:border-none print:shadow-none">
         
         <!-- Header Info -->
+        @php
+            $clinicName = $prescription->clinic_hospital ?: (config('branding.name') . ' Optometry Clinic');
+            $clinicTaxId = \App\Support\CountryProfile::taxId();
+        @endphp
         <div class="flex items-start justify-between pb-6 border-b border-slate-100">
             <div>
                 <div class="flex items-center gap-2">
                     <span class="w-3 h-3 rounded-full bg-blue-600"></span>
-                    <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">thrumble.opticals Optometry Clinic</h2>
+                    <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">{{ $clinicName }}</h2>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">Lower Parel Flagship • Reg: 27AAACV1234F1Z5</p>
+                <p class="text-xs text-slate-500 mt-1">{{ \App\Support\CountryProfile::city() }} Flagship @if($clinicTaxId)• {{ \App\Support\CountryProfile::taxIdLabel() }}: {{ $clinicTaxId }}@endif</p>
             </div>
             <div class="text-right">
                 <div class="font-mono font-bold text-sm text-blue-600">{{ $prescription->prescription_number }}</div>
@@ -139,10 +143,16 @@
                 <p class="text-[11px]">Prescription records are immutable per clinical audit standards.</p>
             </div>
             <div class="text-right">
-                <div class="font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1">{{ $prescription->doctor_name ?? 'Dr. Ananya Deshmukh' }}</div>
+                <div class="font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1">{{ $prescription->doctor_name ?? ('Dr. ' . \App\Support\CountryProfile::samplePerson(1)) }}</div>
                 <div class="text-[10px] uppercase tracking-wider">Authorized Optometrist</div>
             </div>
         </div>
+
+        @if(config('branding.powered_by'))
+            <div class="mt-6 pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400">
+                {{ config('branding.powered_by') }}
+            </div>
+        @endif
 
     </div>
 

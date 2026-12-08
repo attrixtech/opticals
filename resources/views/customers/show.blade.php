@@ -19,7 +19,7 @@
                     @if($customer->email)
                         <span>✉️ {{ $customer->email }}</span>
                     @endif
-                    <span>📍 {{ $customer->city ?? 'Mumbai' }}</span>
+                    <span>📍 {{ $customer->city ?: \App\Support\CountryProfile::city() }}</span>
                 </p>
             </div>
         </div>
@@ -104,9 +104,9 @@
 
                     <div class="flex items-center gap-6">
                         <div class="text-right">
-                            <div class="font-extrabold text-sm text-slate-900">₹{{ number_format($order->total_amount, 2) }}</div>
+                            <div class="font-extrabold text-sm text-slate-900">{{ \App\Support\CountryProfile::formatMoney($order->total_amount) }}</div>
                             <div class="text-[11px] {{ $order->balance_amount > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600' }}">
-                                {{ $order->balance_amount > 0 ? 'Due: ₹'.number_format($order->balance_amount, 2) : 'Fully Paid' }}
+                                {{ $order->balance_amount > 0 ? 'Due: ' . \App\Support\CountryProfile::formatMoney($order->balance_amount) : 'Fully Paid' }}
                             </div>
                         </div>
                         <a href="{{ route('orders.show', $order->id) }}" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-700 text-xs font-bold transition">

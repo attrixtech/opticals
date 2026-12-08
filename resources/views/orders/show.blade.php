@@ -1,6 +1,11 @@
 @extends('layouts.app', ['title' => 'Order #' . $order->order_number, 'header' => 'Sales Order: ' . $order->order_number])
 
 @section('content')
+@php
+    $currency = \App\Support\CountryProfile::currencySymbol();
+    $taxLabel = \App\Support\CountryProfile::taxLabel();
+    $isIndia = \App\Support\CountryProfile::code() === 'IN';
+@endphp
 <div class="space-y-8">
 
     <!-- Top Action Bar -->
@@ -45,7 +50,7 @@
                                 <th class="py-3 px-3 text-center">HSN</th>
                                 <th class="py-3 px-3 text-center">Qty</th>
                                 <th class="py-3 px-3 text-right">Unit Price</th>
-                                <th class="py-3 px-3 text-right">GST %</th>
+                                <th class="py-3 px-3 text-right">{{ $taxLabel }} %</th>
                                 <th class="py-3 px-4 text-right">Total</th>
                             </tr>
                         </thead>
@@ -58,9 +63,9 @@
                                     </td>
                                     <td class="py-4 px-3 text-center font-mono">{{ $item->hsn_code }}</td>
                                     <td class="py-4 px-3 text-center font-bold">{{ $item->quantity }}</td>
-                                    <td class="py-4 px-3 text-right font-mono">₹{{ number_format($item->unit_price, 2) }}</td>
+                                    <td class="py-4 px-3 text-right font-mono">{{ $currency }}{{ number_format($item->unit_price, 2) }}</td>
                                     <td class="py-4 px-3 text-right font-mono">{{ $item->tax_rate }}%</td>
-                                    <td class="py-4 px-4 text-right font-extrabold text-slate-900 font-mono">₹{{ number_format($item->total_amount, 2) }}</td>
+                                    <td class="py-4 px-4 text-right font-extrabold text-slate-900 font-mono">{{ $currency }}{{ number_format($item->total_amount, 2) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -72,31 +77,38 @@
                     <div class="w-72 space-y-2">
                         <div class="flex justify-between text-slate-600">
                             <span>Subtotal:</span>
-                            <span class="font-mono">₹{{ number_format($order->subtotal, 2) }}</span>
+                            <span class="font-mono">{{ $currency }}{{ number_format($order->subtotal, 2) }}</span>
                         </div>
                         <div class="flex justify-between text-slate-600">
                             <span>Taxable Value:</span>
-                            <span class="font-mono">₹{{ number_format($order->taxable_amount, 2) }}</span>
+                            <span class="font-mono">{{ $currency }}{{ number_format($order->taxable_amount, 2) }}</span>
                         </div>
-                        <div class="flex justify-between text-slate-600">
-                            <span>Central GST (CGST):</span>
-                            <span class="font-mono">₹{{ number_format($order->cgst_amount, 2) }}</span>
-                        </div>
-                        <div class="flex justify-between text-slate-600">
-                            <span>State GST (SGST):</span>
-                            <span class="font-mono">₹{{ number_format($order->sgst_amount, 2) }}</span>
-                        </div>
+                        @if($isIndia)
+                            <div class="flex justify-between text-slate-600">
+                                <span>Central GST (CGST):</span>
+                                <span class="font-mono">{{ $currency }}{{ number_format($order->cgst_amount, 2) }}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-600">
+                                <span>State GST (SGST):</span>
+                                <span class="font-mono">{{ $currency }}{{ number_format($order->sgst_amount, 2) }}</span>
+                            </div>
+                        @else
+                            <div class="flex justify-between text-slate-600">
+                                <span>{{ $taxLabel }}:</span>
+                                <span class="font-mono">{{ $currency }}{{ number_format($order->cgst_amount + $order->sgst_amount + $order->igst_amount, 2) }}</span>
+                            </div>
+                        @endif
                         <div class="flex justify-between font-extrabold text-base text-slate-900 pt-2 border-t border-slate-200">
                             <span>Total Amount:</span>
-                            <span class="text-teal-600 font-mono">₹{{ number_format($order->total_amount, 2) }}</span>
+                            <span class="text-teal-600 font-mono">{{ $currency }}{{ number_format($order->total_amount, 2) }}</span>
                         </div>
                         <div class="flex justify-between font-bold text-slate-700">
                             <span>Paid Amount:</span>
-                            <span class="font-mono text-emerald-600">₹{{ number_format($order->paid_amount, 2) }}</span>
+                            <span class="font-mono text-emerald-600">{{ $currency }}{{ number_format($order->paid_amount, 2) }}</span>
                         </div>
                         <div class="flex justify-between font-extrabold text-slate-900">
                             <span>Balance Due:</span>
-                            <span class="font-mono {{ $order->balance_amount > 0 ? 'text-rose-600' : 'text-slate-400' }}">₹{{ number_format($order->balance_amount, 2) }}</span>
+                            <span class="font-mono {{ $order->balance_amount > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $currency }}{{ number_format($order->balance_amount, 2) }}</span>
                         </div>
                     </div>
                 </div>
@@ -138,7 +150,7 @@
                     @if($order->customer->email)
                         <p class="text-slate-600">✉️ {{ $order->customer->email }}</p>
                     @endif
-                    <p class="text-slate-600">📍 {{ $order->customer->address ?? 'Mumbai, MH' }}</p>
+                    <p class="text-slate-600">📍 {{ $order->customer->address ?: (\App\Support\CountryProfile::city() . ', ' . \App\Support\CountryProfile::state()) }}</p>
                 </div>
             </div>
 
@@ -172,7 +184,7 @@
                     <form method="POST" action="{{ route('orders.payment', $order->id) }}" class="mt-4 space-y-3">
                         @csrf
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Amount to Collect (₹)</label>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Amount to Collect ({{ $currency }})</label>
                             <input type="number" step="0.01" name="amount" value="{{ $order->balance_amount }}" max="{{ $order->balance_amount }}" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900">
                         </div>
 
